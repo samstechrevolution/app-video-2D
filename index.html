@@ -6,12 +6,40 @@
     <title>Mon App 2D</title>
     <style>
         body { background: #111; color: white; font-family: sans-serif; text-align: center; padding: 20px; }
-        button { padding: 10px 20px; background: #00ffcc; border: none; border-radius: 5px; font-weight: bold; }
+        input[type="file"] { display: none; }
+        button { padding: 10px 20px; background: #00ffcc; border: none; border-radius: 5px; font-weight: bold; margin-bottom: 20px; cursor: pointer;}
+        canvas { max-width: 100%; border: 1px solid #333; display: none; margin: 0 auto; }
     </style>
 </head>
 <body>
     <h2>Créateur 2D</h2>
-    <p>L'interface est prête.</p>
-    <button>Ajouter une photo</button>
+    <input type="file" id="fileInput" accept="image/*">
+    <button onclick="document.getElementById('fileInput').click()">Ajouter une photo</button>
+    <br>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    ctx.drawImage(img, 0, 0);
+                    canvas.style.display = 'block';
+                }
+                img.src = event.target.result;
+            }
+            reader.readAsDataURL(file);
+        });
+    </script>
 </body>
 </html>
