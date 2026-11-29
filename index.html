@@ -3,24 +3,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mon App 2D</title>
-    <style>
-        body { background: #111; color: white; font-family: sans-serif; text-align: center; padding: 20px; }
-        input[type="file"] { display: none; }
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Créateur 2D Hybride</title>
     <style>
         body { background: #111; color: white; font-family: sans-serif; text-align: center; padding: 20px; }
-        input[type="file"], input[type="text"] { display: none; }
-        .input-text { display: inline-block; padding: 10px; width: 80%; max-width: 300px; margin: 10px; border-radius: 5px; border: none; color: black; }
-        button { padding: 10px 20px; background: #00ffcc; border: none; border-radius: 5px; font-weight: bold; margin: 5px; cursor: pointer;}
-        button:disabled { background: #555; color: #999; }
-        canvas { max-width: 100%; border: 1px solid #333; display: none; margin: 10px auto; }
-        .section { border: 1px solid #333; padding: 15px; margin-bottom: 20px; border-radius: 10px; }
+        
+        /* On cache UNIQUEMENT l'input qui sert à choisir un fichier */
+        input[type="file"] { display: none; }
+        
+        /* Style des cases de texte (bien visibles) */
+        .input-text { 
+            display: block; 
+            padding: 12px; 
+            width: 85%; 
+            max-width: 300px; 
+            margin: 10px auto; 
+            border-radius: 5px; 
+            border: 2px solid #00ffcc; 
+            color: black; 
+            font-size: 16px;
+        }
+        
+        button { padding: 12px 20px; background: #00ffcc; border: none; border-radius: 5px; font-weight: bold; margin: 10px; cursor: pointer; font-size: 16px;}
+        button:disabled { background: #555; color: #999; cursor: not-allowed; }
+        
+        canvas { max-width: 100%; border: 1px solid #333; display: none; margin: 15px auto; }
+        .section { border: 1px solid #444; padding: 15px; margin-bottom: 20px; border-radius: 10px; }
     </style>
 </head>
 <body>
@@ -36,49 +43,7 @@
         <h3>2. Animer l'image</h3>
         <input type="file" id="fileInput" accept="image/*">
         <button id="addBtn">Importer une photo</button>
-        <br>
-        <input type="text" id="animPrompt" class="input-text" placeholder="Ex: zoom, droite, haut...">
-        <br>
-        <button id="genVidBtn" disabled>Créer la vidéo</button>
-    </div>
-
-    <canvas id="canvas"></canvas>
-
-    <script>
-        const canvas = document.getElementById('canvas');
-        const ctx = canvas.getContext('2d');
-        let currentImg = null;
-        let isGenerated = false;
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Créateur 2D Hybride</title>
-    <style>
-        body { background: #111; color: white; font-family: sans-serif; text-align: center; padding: 20px; }
-        input[type="file"] { display: none; }
-        .input-text { padding: 10px; width: 80%; max-width: 300px; margin: 10px; border-radius: 5px; border: none; color: black; display: block; margin-left: auto; margin-right: auto; }
-        button { padding: 10px 20px; background: #00ffcc; border: none; border-radius: 5px; font-weight: bold; margin: 5px; cursor: pointer;}
-        button:disabled { background: #555; color: #999; }
-        canvas { max-width: 100%; border: 1px solid #333; display: none; margin: 10px auto; }
-        .section { border: 1px solid #333; padding: 15px; margin-bottom: 20px; border-radius: 10px; }
-    </style>
-</head>
-<body>
-    <h2>Créateur 2D</h2>
-
-    <div class="section">
-        <h3>1. Générer une image (IA)</h3>
-        <input type="text" id="imgPrompt" class="input-text" placeholder="Ex: un chat rouge">
-        <button id="genImgBtn">Générer l'image</button>
-    </div>
-
-    <div class="section">
-        <h3>2. Animer l'image</h3>
-        <input type="file" id="fileInput" accept="image/*">
-        <button id="addBtn">Importer une photo</button>
-        <br>
+        
         <input type="text" id="animPrompt" class="input-text" placeholder="Ex: zoom, droite, haut...">
         <button id="genVidBtn" disabled>Créer la vidéo</button>
     </div>
@@ -90,10 +55,10 @@
         const ctx = canvas.getContext('2d');
         let currentImg = null;
 
-        // --- PARTIE 1 : TEXTE VERS IMAGE ---
+        // --- 1. TEXTE VERS IMAGE ---
         document.getElementById('genImgBtn').onclick = function() {
             const prompt = document.getElementById('imgPrompt').value;
-            if (!prompt) return;
+            if (!prompt) return alert("Écris un mot d'abord !");
             
             this.innerText = "Génération...";
             const img = new Image();
@@ -115,7 +80,7 @@
             img.src = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt);
         };
 
-        // --- PARTIE 2 : PHOTO VERS ANIMATION ---
+        // --- 2. PHOTO VERS CANVAS ---
         document.getElementById('addBtn').onclick = () => document.getElementById('fileInput').click();
 
         document.getElementById('fileInput').addEventListener('change', function(e) {
@@ -137,7 +102,7 @@
             reader.readAsDataURL(file);
         });
 
-        // --- PARTIE 3 : ANIMATION & VIDÉO ---
+        // --- 3. ANIMATION & VIDÉO ---
         document.getElementById('genVidBtn').onclick = function() {
             if (!currentImg) return;
             const prompt = document.getElementById('animPrompt').value.toLowerCase();
@@ -163,7 +128,7 @@
 
             recorder.start();
             let progress = 0;
-            const duration = 60;
+            const duration = 60; // 60 frames
             
             function animate() {
                 progress++;
@@ -203,4 +168,4 @@
         };
     </script>
 </body>
-</html>
+    </html>
