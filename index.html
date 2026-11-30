@@ -6,28 +6,23 @@
     <title>Créateur 2D Hybride</title>
     <style>
         body { background: #111; color: white; font-family: sans-serif; text-align: center; padding: 20px; }
-        
-        /* On cache UNIQUEMENT l'input qui sert à choisir un fichier */
         input[type="file"] { display: none; }
         
-        /* Style des cases de texte (bien visibles) */
-        .input-text { 
-            display: block; 
-            padding: 12px; 
-            width: 85%; 
-            max-width: 300px; 
-            margin: 10px auto; 
-            border-radius: 5px; 
-            border: 2px solid #00ffcc; 
-            color: black; 
-            font-size: 16px;
+        .input-text, select { 
+            display: block; padding: 12px; width: 85%; max-width: 300px; 
+            margin: 10px auto; border-radius: 5px; border: 2px solid #00ffcc; 
+            color: black; font-size: 16px; background: white;
         }
         
         button { padding: 12px 20px; background: #00ffcc; border: none; border-radius: 5px; font-weight: bold; margin: 10px; cursor: pointer; font-size: 16px;}
         button:disabled { background: #555; color: #999; cursor: not-allowed; }
+        #downloadImgBtn { background: #ffaa00; display: none; }
         
         canvas { max-width: 100%; border: 1px solid #333; display: none; margin: 15px auto; }
         .section { border: 1px solid #444; padding: 15px; margin-bottom: 20px; border-radius: 10px; }
+        .loading-text { color: #00ffcc; font-style: italic; display: none; margin-top: 10px; }
+        .result-video { max-width: 100%; display: none; margin: 15px auto; border: 2px solid #00ffcc; border-radius: 10px; }
+        .dl-video { display: none; text-decoration: none; color: black; background: #00ffcc; padding: 10px 20px; border-radius: 5px; font-weight: bold; margin: 10px auto; width: fit-content;}
     </style>
 </head>
 <body>
@@ -37,15 +32,33 @@
         <h3>1. Générer une image (IA)</h3>
         <input type="text" id="imgPrompt" class="input-text" placeholder="Ex: un chat rouge">
         <button id="genImgBtn">Générer l'image</button>
+        <button id="downloadImgBtn">Télécharger l'image</button>
+        <div id="imgLoading" class="loading-text">L'IA réfléchit...</div>
     </div>
 
     <div class="section">
-        <h3>2. Animer l'image</h3>
+        <h3>2. Animer avec l'IA (Image → Vidéo)</h3>
+        <input type="file" id="fileInputAI" accept="image/*">
+        <button id="addBtnAI">Importer une photo</button>
+        <input type="text" id="aiPrompt" class="input-text" placeholder="Ex: faire marcher, danser...">
+        <button id="genVideoAIBtn" disabled>Générer la vidéo IA</button>
+        <div id="aiLoading" class="loading-text">Génération en cours (Patientez 2-5 min)...</div>
+        
+        <video id="resultVideo" class="result-video" controls></video>
+        <a id="dlVideoLink" class="dl-video" download="video-ia.mp4">Télécharger la vidéo</a>
+    </div>
+
+    <div class="section">
+        <h3>3. Effets rapides (Local)</h3>
         <input type="file" id="fileInput" accept="image/*">
         <button id="addBtn">Importer une photo</button>
-        
-        <input type="text" id="animPrompt" class="input-text" placeholder="Ex: zoom, droite, haut...">
-        <button id="genVidBtn" disabled>Créer la vidéo</button>
+        <input type="text" id="animPrompt" class="input-text" placeholder="Effets: zoom, gauche, pulse...">
+        <select id="durationSelect" class="input-text">
+            <option value="2">Durée : 2 secondes</option>
+            <option value="5">Durée : 5 secondes</option>
+        </select>
+        <button id="genVidBtn" disabled>Créer la vidéo locale</button>
+        <div id="vidLoading" class="loading-text">Création...</div>
     </div>
 
     <canvas id="canvas"></canvas>
@@ -54,35 +67,120 @@
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d');
         let currentImg = null;
+        
+        // URL de TON Worker Cloudflare
+        const WORKER_URL = "https://agnes-video-api.samtechrevolution.workers.dev";
+        let aiImageBase64 = null;
 
         // --- 1. TEXTE VERS IMAGE ---
         document.getElementById('genImgBtn').onclick = function() {
             const prompt = document.getElementById('imgPrompt').value;
             if (!prompt) return alert("Écris un mot d'abord !");
-            
+            const loading = document.getElementById('imgLoading');
+            const dlBtn = document.getElementById('downloadImgBtn');
             this.innerText = "Génération...";
+            this.disabled = true;
+            loading.style.display = 'block';
+            dlBtn.style.display = 'none';
+            
             const img = new Image();
             img.crossOrigin = "anonymous"; 
-            
             img.onload = function() {
-                canvas.width = img.width;
-                canvas.height = img.height;
+                canvas.width = img.width; canvas.height = img.height;
                 ctx.drawImage(img, 0, 0);
                 canvas.style.display = 'block';
                 currentImg = img;
                 document.getElementById('genVidBtn').disabled = false;
                 document.getElementById('genImgBtn').innerText = "Générer l'image";
+                document.getElementById('genImgBtn').disabled = false;
+                loading.style.display = 'none';
+                dlBtn.style.display = 'inline-block';
             }
             img.onerror = function() {
-                alert("Erreur de génération. Réessaie.");
+                alert("Erreur de génération.");
                 document.getElementById('genImgBtn').innerText = "Générer l'image";
+                document.getElementById('genImgBtn').disabled = false;
+                loading.style.display = 'none';
             }
-            img.src = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt);
+            img.src = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) + '?nologo=true';
         };
 
-        // --- 2. PHOTO VERS CANVAS ---
-        document.getElementById('addBtn').onclick = () => document.getElementById('fileInput').click();
+        document.getElementById('downloadImgBtn').onclick = function() {
+            const link = document.createElement('a');
+            link.download = 'image-ia.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        };
 
+        // --- 2. IA VIDÉO (AGNES) ---
+        document.getElementById('addBtnAI').onclick = () => document.getElementById('fileInputAI').click();
+        document.getElementById('fileInputAI').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                aiImageBase64 = event.target.result;
+                document.getElementById('genVideoAIBtn').disabled = false;
+                alert("Image prête !");
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('genVideoAIBtn').onclick = async function() {
+            const prompt = document.getElementById('aiPrompt').value || "animer cette image";
+            const loading = document.getElementById('aiLoading');
+            const videoEl = document.getElementById('resultVideo');
+            const dlLink = document.getElementById('dlVideoLink');
+            
+            this.disabled = true;
+            loading.style.display = 'block';
+            videoEl.style.display = 'none';
+            dlLink.style.display = 'none';
+
+            try {
+                const createResp = await fetch(`${WORKER_URL}?action=create`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        prompt: prompt,
+                        mode: "keyframe",
+                        first_frame: aiImageBase64,
+                        seconds: "5",
+                        size: "720P",
+                        aspect_ratio: "16:9"
+                    })
+                });
+                const createData = await createResp.json();
+                const videoId = createData.video_id;
+
+                const interval = setInterval(async () => {
+                    const checkResp = await fetch(`${WORKER_URL}?action=check&video_id=${videoId}`);
+                    const checkData = await checkResp.json();
+
+                    if (checkData.status === 'completed') {
+                        clearInterval(interval);
+                        videoEl.src = checkData.url;
+                        videoEl.style.display = 'block';
+                        dlLink.href = checkData.url;
+                        dlLink.style.display = 'block';
+                        loading.style.display = 'none';
+                        this.disabled = false;
+                    } else if (checkData.status === 'failed') {
+                        clearInterval(interval);
+                        alert("Échec de la génération.");
+                        loading.style.display = 'none';
+                        this.disabled = false;
+                    }
+                }, 5000);
+            } catch (err) {
+                alert("Erreur réseau : " + err.message);
+                loading.style.display = 'none';
+                this.disabled = false;
+            }
+        };
+
+        // --- 3. EFFETS LOCAUX ---
+        document.getElementById('addBtn').onclick = () => document.getElementById('fileInput').click();
         document.getElementById('fileInput').addEventListener('change', function(e) {
             const file = e.target.files[0];
             if (!file) return;
@@ -90,8 +188,7 @@
             reader.onload = function(event) {
                 const img = new Image();
                 img.onload = function() {
-                    canvas.width = img.width;
-                    canvas.height = img.height;
+                    canvas.width = img.width; canvas.height = img.height;
                     ctx.drawImage(img, 0, 0);
                     canvas.style.display = 'block';
                     currentImg = img;
@@ -102,12 +199,16 @@
             reader.readAsDataURL(file);
         });
 
-        // --- 3. ANIMATION & VIDÉO ---
         document.getElementById('genVidBtn').onclick = function() {
             if (!currentImg) return;
             const prompt = document.getElementById('animPrompt').value.toLowerCase();
-            this.innerText = "Génération vidéo...";
+            const durationSecs = parseInt(document.getElementById('durationSelect').value);
+            const totalFrames = durationSecs * 30;
+            const loading = document.getElementById('vidLoading');
+            
+            this.innerText = "Enregistrement...";
             this.disabled = true;
+            loading.style.display = 'block';
 
             const stream = canvas.captureStream(30);
             const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
@@ -119,50 +220,40 @@
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = 'animation-2d.webm';
+                a.download = 'effet-2d.webm';
                 a.click();
                 URL.revokeObjectURL(url);
-                this.innerText = "Créer la vidéo";
+                this.innerText = "Créer la vidéo locale";
                 this.disabled = false;
+                loading.style.display = 'none';
             };
 
             recorder.start();
             let progress = 0;
-            const duration = 60; // 60 frames
             
             function animate() {
                 progress++;
-                const p = progress / duration;
-                
+                const p = progress / totalFrames;
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
                 ctx.save();
                 ctx.translate(canvas.width / 2, canvas.height / 2);
 
-                let scale = 1;
-                let moveX = 0;
-                let moveY = 0;
-
+                let scale = 1, moveX = 0, moveY = 0;
                 if (prompt.includes('zoom')) scale = 1 + (p * 0.5);
-                if (prompt.includes('gauche')) moveX = -(p * 100);
-                if (prompt.includes('droite')) moveX = (p * 100);
-                if (prompt.includes('haut')) moveY = -(p * 100);
-                if (prompt.includes('bas')) moveY = (p * 100);
-                if (prompt.includes('tourne')) { ctx.rotate(p * Math.PI); }
-                
-                if (moveX === 0 && moveY === 0 && scale === 1 && !prompt.includes('tourne')) {
-                    scale = 1 + (p * 0.5); 
-                }
+                if (prompt.includes('gauche')) moveX = -(p * 150);
+                if (prompt.includes('droite')) moveX = (p * 150);
+                if (prompt.includes('haut')) moveY = -(p * 150);
+                if (prompt.includes('bas')) moveY = (p * 150);
+                if (prompt.includes('tourne')) ctx.rotate(p * Math.PI);
+                if (moveX === 0 && moveY === 0 && scale === 1 && !prompt.includes('tourne')) scale = 1 + (p * 0.5);
 
                 ctx.scale(scale, scale);
                 ctx.translate(moveX, moveY);
                 ctx.drawImage(currentImg, -canvas.width / 2, -canvas.height / 2);
                 ctx.restore();
 
-                if (progress < duration) {
-                    requestAnimationFrame(animate);
-                } else {
-                    recorder.stop();
-                }
+                if (progress < totalFrames) requestAnimationFrame(animate);
+                else recorder.stop();
             }
             requestAnimationFrame(animate);
         };
