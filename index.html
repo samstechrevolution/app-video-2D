@@ -3,85 +3,210 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Créateur 2D Hybride</title>
+    <title>Sam's Tech AI</title>
     <style>
-        body { background: #111; color: white; font-family: sans-serif; text-align: center; padding: 20px; }
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+        
+        body { 
+            margin: 0; padding: 0; font-family: 'Poppins', sans-serif; color: white;
+            background: linear-gradient(rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.95)), url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=1000&auto=format&fit=crop') no-repeat center center fixed;
+            background-size: cover;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 20px; border-bottom: 2px solid #FFD700;
+            background: rgba(0, 0, 0, 0.8);
+        }
+        .logo { font-size: 20px; font-weight: 700; color: #FFD700; }
+        .signature { font-size: 14px; font-weight: 600; color: #FF4500; }
+
+        /* Navigation */
+        .nav-tabs {
+            display: flex; justify-content: center; gap: 10px; padding: 15px;
+            background: rgba(0, 0, 0, 0.6); flex-wrap: wrap;
+        }
+        .nav-btn {
+            padding: 10px 15px; border: 1px solid #FFD700; background: transparent;
+            color: white; border-radius: 20px; font-weight: 600; cursor: pointer; transition: 0.3s;
+            font-size: 14px;
+        }
+        .nav-btn.active { background: #FFD700; color: black; box-shadow: 0 0 10px #FFD700; }
+
+        /* Conteneur */
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Formulaires */
+        h2 { text-align: center; color: #FFD700; margin-bottom: 20px; text-shadow: 1px 1px 3px black; font-size: 22px;}
+        .input-text, select { 
+            width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; 
+            border: 2px solid #FFD700; background: rgba(255,255,255,0.9); 
+            color: black; font-size: 16px; box-sizing: border-box;
+        }
         input[type="file"] { display: none; }
         
-        .input-text, select { 
-            display: block; padding: 12px; width: 85%; max-width: 300px; 
-            margin: 10px auto; border-radius: 5px; border: 2px solid #00ffcc; 
-            color: black; font-size: 16px; background: white;
+        button { 
+            width: 100%; padding: 12px; background: #FF4500; color: white; 
+            border: none; border-radius: 8px; font-weight: bold; font-size: 16px; 
+            margin: 10px 0; cursor: pointer; transition: 0.2s;
         }
-        
-        button { padding: 12px 20px; background: #00ffcc; border: none; border-radius: 5px; font-weight: bold; margin: 10px; cursor: pointer; font-size: 16px;}
+        button:hover { background: #FFD700; color: black; }
         button:disabled { background: #555; color: #999; cursor: not-allowed; }
-        #downloadImgBtn { background: #ffaa00; display: none; }
         
-        canvas { max-width: 100%; border: 1px solid #333; display: none; margin: 15px auto; }
-        .section { border: 1px solid #444; padding: 15px; margin-bottom: 20px; border-radius: 10px; }
-        .loading-text { color: #00ffcc; font-style: italic; display: none; margin-top: 10px; }
-        .result-video { max-width: 100%; display: none; margin: 15px auto; border: 2px solid #00ffcc; border-radius: 10px; }
-        .dl-video { display: none; text-decoration: none; color: black; background: #00ffcc; padding: 10px 20px; border-radius: 5px; font-weight: bold; margin: 10px auto; width: fit-content;}
+        .btn-secondary { background: transparent; border: 2px solid #FFD700; color: #FFD700; }
+        
+        /* Affichage */
+        .result-area { 
+            margin-top: 20px; padding: 10px; background: rgba(0,0,0,0.7); 
+            border-radius: 10px; border: 1px solid #333; text-align: center; 
+        }
+        canvas, video { max-width: 100%; border-radius: 8px; display: none; margin: 10px auto; }
+        
+        .loading { display: none; color: #FFD700; font-style: italic; margin-top: 10px; }
+
+        /* Footer */
+        footer {
+            text-align: center; padding: 20px; margin-top: 30px;
+            border-top: 2px solid #FFD700; background: rgba(0, 0, 0, 0.8);
+        }
+        .footer-links { display: flex; justify-content: center; gap: 15px; margin-bottom: 10px; flex-wrap: wrap;}
+        .footer-links span { color: #ccc; font-size: 14px; cursor: pointer; text-decoration: underline; }
+        .footer-links span:hover { color: #FFD700; }
+
+        /* Modales */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); z-index: 100; padding: 20px; box-sizing: border-box;
+            overflow-y: auto;
+        }
+        .modal-content {
+            background: #111; border: 2px solid #FFD700; border-radius: 10px;
+            padding: 20px; max-width: 500px; margin: 40px auto; color: white;
+        }
+        .close-modal { color: #FF4500; font-weight: bold; cursor: pointer; float: right; font-size: 20px; }
     </style>
 </head>
 <body>
-    <h2>Créateur 2D</h2>
 
-    <div class="section">
-        <h3>1. Générer une image (IA)</h3>
-        <input type="text" id="imgPrompt" class="input-text" placeholder="Ex: un chat rouge">
-        <button id="genImgBtn">Générer l'image</button>
-        <button id="downloadImgBtn">Télécharger l'image</button>
-        <div id="imgLoading" class="loading-text">L'IA réfléchit...</div>
+    <header>
+        <div class="logo">Créateur 2D</div>
+        <div class="signature">@Sam's_Tech_House🔥</div>
+    </header>
+
+    <div class="nav-tabs">
+        <button class="nav-btn active" onclick="switchTab('page-img', this)">Images</button>
+        <button class="nav-btn" onclick="switchTab('page-vid', this)">Texte ➔ Vidéo</button>
+        <button class="nav-btn" onclick="switchTab('page-photo', this)">Photo ➔ Vidéo</button>
     </div>
 
-    <div class="section">
-        <h3>2. Animer avec l'IA (Image → Vidéo)</h3>
-        <input type="file" id="fileInputAI" accept="image/*">
-        <button id="addBtnAI">Importer une photo</button>
-        <input type="text" id="aiPrompt" class="input-text" placeholder="Ex: faire marcher, danser...">
-        <button id="genVideoAIBtn" disabled>Générer la vidéo IA</button>
-        <div id="aiLoading" class="loading-text">Génération en cours (Patientez 2-5 min)...</div>
-        
-        <video id="resultVideo" class="result-video" controls></video>
-        <a id="dlVideoLink" class="dl-video" download="video-ia.mp4">Télécharger la vidéo</a>
+    <div class="container">
+        <!-- PAGE 1 : IMAGES -->
+        <div id="page-img" class="page active">
+            <h2>Générer une Image</h2>
+            <input type="text" id="imgPrompt" class="input-text" placeholder="Ex: cyberpunk city (en anglais)">
+            <button id="genImgBtn">Générer l'image</button>
+            <button id="downloadImgBtn" class="btn-secondary" style="display:none;">Télécharger l'image</button>
+            <div id="imgLoading" class="loading">L'IA dessine...</div>
+            <div class="result-area"><canvas id="canvas"></canvas></div>
+        </div>
+
+        <!-- PAGE 2 : VIDÉOS (Texte vers Vidéo) -->
+        <div id="page-vid" class="page">
+            <h2>Texte vers Vidéo (IA)</h2>
+            <input type="text" id="txtVidPrompt" class="input-text" placeholder="Ex: a cat walking in space">
+            <button id="genTxtVidBtn">Générer la vidéo IA</button>
+            <div id="txtVidLoading" class="loading">Génération en cours (2-5 min)...</div>
+            <div class="result-area">
+                <video id="resultTxtVideo" controls></video>
+                <a id="dlTxtVideoLink" style="display:none; color:#FFD700; margin-top:10px; display:inline-block;">⬇️ Télécharger la vidéo</a>
+            </div>
+        </div>
+
+        <!-- PAGE 3 : PHOTO VERS VIDÉO -->
+        <div id="page-photo" class="page">
+            <h2>Animer une Photo</h2>
+            <input type="file" id="fileInputAI" accept="image/*">
+            <button id="addBtnAI" class="btn-secondary">1. Importer une photo</button>
+            
+            <input type="text" id="aiPrompt" class="input-text" placeholder="Mouvement: walking, dancing...">
+            <button id="genVideoAIBtn" disabled>2. Animer avec l'IA</button>
+            
+            <div id="aiLoading" class="loading">Génération en cours (2-5 min)...</div>
+            <div class="result-area">
+                <video id="resultVideo" controls></video>
+                <a id="dlVideoLink" style="display:none; color:#FFD700; margin-top:10px; display:inline-block;">⬇️ Télécharger la vidéo</a>
+            </div>
+        </div>
     </div>
 
-    <div class="section">
-        <h3>3. Effets rapides (Local)</h3>
-        <input type="file" id="fileInput" accept="image/*">
-        <button id="addBtn">Importer une photo</button>
-        <input type="text" id="animPrompt" class="input-text" placeholder="Effets: zoom, gauche, pulse...">
-        <select id="durationSelect" class="input-text">
-            <option value="2">Durée : 2 secondes</option>
-            <option value="5">Durée : 5 secondes</option>
-        </select>
-        <button id="genVidBtn" disabled>Créer la vidéo locale</button>
-        <div id="vidLoading" class="loading-text">Création...</div>
+    <footer>
+        <div class="footer-links">
+            <span onclick="openModal('modal-help')">Aide</span>
+            <span onclick="openModal('modal-terms')">Conditions d'utilisation</span>
+            <span onclick="openModal('modal-about')">À propos</span>
+        </div>
+        <div class="signature">Créé par @Sam's_Tech_House🔥</div>
+    </footer>
+
+    <!-- MODALES -->
+    <div id="modal-help" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('modal-help')">✖</span>
+            <h3>Aide</h3>
+            <p>1. <b>Images</b> : Tapez un mot en anglais et cliquez sur Générer.</p>
+            <p>2. <b>Texte ➔ Vidéo</b> : Décrivez une scène pour créer une vidéo.</p>
+            <p>3. <b>Photo ➔ Vidéo</b> : Importez votre image, décrivez le mouvement (ex: "walking"), et l'IA l'animera.</p>
+        </div>
     </div>
 
-    <canvas id="canvas"></canvas>
+    <div id="modal-terms" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('modal-terms')">✖</span>
+            <h3>Conditions d'utilisation</h3>
+            <p>Cette application utilise des APIs d'IA gratuites. Les générations peuvent échouer si les serveurs sont surchargés. Le contenu généré est sous votre responsabilité.</p>
+        </div>
+    </div>
+
+    <div id="modal-about" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('modal-about')">✖</span>
+            <h3>À propos</h3>
+            <p>Application de création visuelle propulsée par l'Intelligence Artificielle.</p>
+            <p>Développée par <b>@Sam's_Tech_House🔥</b>.</p>
+        </div>
+    </div>
 
     <script>
+        // --- NAVIGATION & MODALES ---
+        function switchTab(pageId, btn) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            btn.classList.add('active');
+        }
+        function openModal(id) { document.getElementById(id).style.display = 'block'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        // --- LOGIQUE DES APIs ---
+        const WORKER_URL = "https://agnes-video-api.samstechrevolution.workers.dev"; 
         const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d');
-        let currentImg = null;
-        
-        // URL de TON Worker Cloudflare
-        const WORKER_URL = "https://agnes-video-api.samtechrevolution.workers.dev";
         let aiImageBase64 = null;
 
-        // --- 1. TEXTE VERS IMAGE ---
+        // 1. IMAGES (Flux Model)
         document.getElementById('genImgBtn').onclick = function() {
             const prompt = document.getElementById('imgPrompt').value;
             if (!prompt) return alert("Écris un mot d'abord !");
+            
             const loading = document.getElementById('imgLoading');
             const dlBtn = document.getElementById('downloadImgBtn');
-            this.innerText = "Génération...";
-            this.disabled = true;
-            loading.style.display = 'block';
-            dlBtn.style.display = 'none';
+            this.innerText = "Génération..."; this.disabled = true;
+            loading.style.display = 'block'; dlBtn.style.display = 'none';
             
             const img = new Image();
             img.crossOrigin = "anonymous"; 
@@ -89,30 +214,27 @@
                 canvas.width = img.width; canvas.height = img.height;
                 ctx.drawImage(img, 0, 0);
                 canvas.style.display = 'block';
-                currentImg = img;
-                document.getElementById('genVidBtn').disabled = false;
                 document.getElementById('genImgBtn').innerText = "Générer l'image";
                 document.getElementById('genImgBtn').disabled = false;
                 loading.style.display = 'none';
-                dlBtn.style.display = 'inline-block';
+                dlBtn.style.display = 'block';
             }
             img.onerror = function() {
-                alert("Erreur de génération.");
+                alert("Erreur de génération."); loading.style.display = 'none';
                 document.getElementById('genImgBtn').innerText = "Générer l'image";
                 document.getElementById('genImgBtn').disabled = false;
-                loading.style.display = 'none';
             }
-            img.src = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) + '?nologo=true';
+            img.src = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=1024&model=flux&nologo=true`;
         };
 
         document.getElementById('downloadImgBtn').onclick = function() {
             const link = document.createElement('a');
-            link.download = 'image-ia.png';
+            link.download = 'image-haute-qualite.png';
             link.href = canvas.toDataURL('image/png');
             link.click();
         };
 
-        // --- 2. IA VIDÉO (AGNES) ---
+        // 2. PHOTO VERS VIDÉO
         document.getElementById('addBtnAI').onclick = () => document.getElementById('fileInputAI').click();
         document.getElementById('fileInputAI').addEventListener('change', function(e) {
             const file = e.target.files[0];
@@ -132,22 +254,17 @@
             const videoEl = document.getElementById('resultVideo');
             const dlLink = document.getElementById('dlVideoLink');
             
-            this.disabled = true;
-            loading.style.display = 'block';
-            videoEl.style.display = 'none';
-            dlLink.style.display = 'none';
+            this.disabled = true; loading.style.display = 'block';
+            videoEl.style.display = 'none'; dlLink.style.display = 'none';
 
             try {
                 const createResp = await fetch(`${WORKER_URL}?action=create`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        prompt: prompt,
-                        mode: "keyframe",
+                        prompt: prompt, mode: "keyframe",
                         first_frame: aiImageBase64,
-                        seconds: "5",
-                        size: "720P",
-                        aspect_ratio: "16:9"
+                        seconds: "5", size: "720P", aspect_ratio: "16:9"
                     })
                 });
                 const createData = await createResp.json();
@@ -159,103 +276,62 @@
 
                     if (checkData.status === 'completed') {
                         clearInterval(interval);
-                        videoEl.src = checkData.url;
-                        videoEl.style.display = 'block';
-                        dlLink.href = checkData.url;
-                        dlLink.style.display = 'block';
-                        loading.style.display = 'none';
-                        this.disabled = false;
+                        videoEl.src = checkData.url; videoEl.style.display = 'block';
+                        dlLink.href = checkData.url; dlLink.style.display = 'inline-block';
+                        loading.style.display = 'none'; this.disabled = false;
                     } else if (checkData.status === 'failed') {
-                        clearInterval(interval);
-                        alert("Échec de la génération.");
-                        loading.style.display = 'none';
-                        this.disabled = false;
+                        clearInterval(interval); alert("Échec de la génération.");
+                        loading.style.display = 'none'; this.disabled = false;
                     }
                 }, 5000);
             } catch (err) {
                 alert("Erreur réseau : " + err.message);
-                loading.style.display = 'none';
-                this.disabled = false;
+                loading.style.display = 'none'; this.disabled = false;
             }
         };
 
-        // --- 3. EFFETS LOCAUX ---
-        document.getElementById('addBtn').onclick = () => document.getElementById('fileInput').click();
-        document.getElementById('fileInput').addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(event) {
-                const img = new Image();
-                img.onload = function() {
-                    canvas.width = img.width; canvas.height = img.height;
-                    ctx.drawImage(img, 0, 0);
-                    canvas.style.display = 'block';
-                    currentImg = img;
-                    document.getElementById('genVidBtn').disabled = false;
-                }
-                img.src = event.target.result;
+        // 3. TEXTE VERS VIDÉO
+        document.getElementById('genTxtVidBtn').onclick = async function() {
+            const prompt = document.getElementById('txtVidPrompt').value;
+            if(!prompt) return alert("Écris une description !");
+            
+            const loading = document.getElementById('txtVidLoading');
+            const videoEl = document.getElementById('resultTxtVideo');
+            const dlLink = document.getElementById('dlTxtVideoLink');
+            
+            this.disabled = true; loading.style.display = 'block';
+            videoEl.style.display = 'none'; dlLink.style.display = 'none';
+
+            try {
+                const createResp = await fetch(`${WORKER_URL}?action=create`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        prompt: prompt, mode: "text2video", 
+                        seconds: "5", size: "720P", aspect_ratio: "16:9"
+                    })
+                });
+                const createData = await createResp.json();
+                const videoId = createData.video_id;
+
+                const interval = setInterval(async () => {
+                    const checkResp = await fetch(`${WORKER_URL}?action=check&video_id=${videoId}`);
+                    const checkData = await checkResp.json();
+
+                    if (checkData.status === 'completed') {
+                        clearInterval(interval);
+                        videoEl.src = checkData.url; videoEl.style.display = 'block';
+                        dlLink.href = checkData.url; dlLink.style.display = 'inline-block';
+                        loading.style.display = 'none'; this.disabled = false;
+                    } else if (checkData.status === 'failed') {
+                        clearInterval(interval); alert("Échec de la génération.");
+                        loading.style.display = 'none'; this.disabled = false;
+                    }
+                }, 5000);
+            } catch (err) {
+                alert("Erreur réseau : " + err.message);
+                loading.style.display = 'none'; this.disabled = false;
             }
-            reader.readAsDataURL(file);
-        });
-
-        document.getElementById('genVidBtn').onclick = function() {
-            if (!currentImg) return;
-            const prompt = document.getElementById('animPrompt').value.toLowerCase();
-            const durationSecs = parseInt(document.getElementById('durationSelect').value);
-            const totalFrames = durationSecs * 30;
-            const loading = document.getElementById('vidLoading');
-            
-            this.innerText = "Enregistrement...";
-            this.disabled = true;
-            loading.style.display = 'block';
-
-            const stream = canvas.captureStream(30);
-            const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
-            const chunks = [];
-            recorder.ondataavailable = e => chunks.push(e.data);
-            
-            recorder.onstop = () => {
-                const blob = new Blob(chunks, { type: 'video/webm' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'effet-2d.webm';
-                a.click();
-                URL.revokeObjectURL(url);
-                this.innerText = "Créer la vidéo locale";
-                this.disabled = false;
-                loading.style.display = 'none';
-            };
-
-            recorder.start();
-            let progress = 0;
-            
-            function animate() {
-                progress++;
-                const p = progress / totalFrames;
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.save();
-                ctx.translate(canvas.width / 2, canvas.height / 2);
-
-                let scale = 1, moveX = 0, moveY = 0;
-                if (prompt.includes('zoom')) scale = 1 + (p * 0.5);
-                if (prompt.includes('gauche')) moveX = -(p * 150);
-                if (prompt.includes('droite')) moveX = (p * 150);
-                if (prompt.includes('haut')) moveY = -(p * 150);
-                if (prompt.includes('bas')) moveY = (p * 150);
-                if (prompt.includes('tourne')) ctx.rotate(p * Math.PI);
-                if (moveX === 0 && moveY === 0 && scale === 1 && !prompt.includes('tourne')) scale = 1 + (p * 0.5);
-
-                ctx.scale(scale, scale);
-                ctx.translate(moveX, moveY);
-                ctx.drawImage(currentImg, -canvas.width / 2, -canvas.height / 2);
-                ctx.restore();
-
-                if (progress < totalFrames) requestAnimationFrame(animate);
-                else recorder.stop();
-            }
-            requestAnimationFrame(animate);
         };
     </script>
 </body>
